@@ -32,6 +32,14 @@ function draw() {
   // 設定背景顏色
   background('#e7c6ff');
   
+  // 繪製上方文字（獨立於影像翻轉之外）
+  push();
+  fill(0); // 設定文字顏色為黑色
+  textSize(32); // 設定文字大小
+  textAlign(CENTER, TOP); // 設定對齊方式：水平置中、垂直靠上
+  text('123456789陳OO文字', width / 2, height * 0.1); // 在畫布寬度一半、高度 10% 的位置顯示文字
+  pop();
+
   push();
   // 將座標系原點移動到畫布正中央
   translate(width / 2, height / 2);
