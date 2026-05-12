@@ -60,25 +60,26 @@ function countFingers(hand) {
   let kp = hand.keypoints;
   let wrist = kp[0]; // 手腕座標
   
-  // 加入乘數 (1.2倍)，讓指尖必須「明顯」比關節距離手腕更遠，避免手指微彎時誤判
-  // 大拇指 (Thumb)
-  if (dist(kp[4].x, kp[4].y, wrist.x, wrist.y) > dist(kp[3].x, kp[3].y, wrist.x, wrist.y) * 1.1) count++;
+  // 放寬判斷條件（取消嚴格的乘數），改為直接判斷指尖是否比關節離手腕更遠
+  // 大拇指 (Thumb) 恢復與第三關節(3)比較，避免永遠大於第二關節的距離而造成常駐 +1
+  if (dist(kp[4].x, kp[4].y, wrist.x, wrist.y) > dist(kp[3].x, kp[3].y, wrist.x, wrist.y)) count++;
   // 食指 (Index)
-  if (dist(kp[8].x, kp[8].y, wrist.x, wrist.y) > dist(kp[6].x, kp[6].y, wrist.x, wrist.y) * 1.2) count++;
+  if (dist(kp[8].x, kp[8].y, wrist.x, wrist.y) > dist(kp[6].x, kp[6].y, wrist.x, wrist.y)) count++;
   // 中指 (Middle)
-  if (dist(kp[12].x, kp[12].y, wrist.x, wrist.y) > dist(kp[10].x, kp[10].y, wrist.x, wrist.y) * 1.2) count++;
+  if (dist(kp[12].x, kp[12].y, wrist.x, wrist.y) > dist(kp[10].x, kp[10].y, wrist.x, wrist.y)) count++;
   // 無名指 (Ring)
-  if (dist(kp[16].x, kp[16].y, wrist.x, wrist.y) > dist(kp[14].x, kp[14].y, wrist.x, wrist.y) * 1.2) count++;
+  if (dist(kp[16].x, kp[16].y, wrist.x, wrist.y) > dist(kp[14].x, kp[14].y, wrist.x, wrist.y)) count++;
   // 小拇指 (Pinky)
-  if (dist(kp[20].x, kp[20].y, wrist.x, wrist.y) > dist(kp[18].x, kp[18].y, wrist.x, wrist.y) * 1.2) count++;
+  if (dist(kp[20].x, kp[20].y, wrist.x, wrist.y) > dist(kp[18].x, kp[18].y, wrist.x, wrist.y)) count++;
   
   return count;
 }
 
 function draw() {
+  let fingers = 0; // 提早宣告變數，方便稍後顯示在畫面上
   // 更新手勢狀態
   if (hands.length > 0) {
-    let fingers = countFingers(hands[0]);
+    fingers = countFingers(hands[0]);
     // 如果伸出的手指介於 1~5 之間，更新耳環索引 (陣列從 0 開始，所以要減 1)
     if (fingers >= 1 && fingers <= 5) {
       currentEarringIndex = fingers - 1;
@@ -94,6 +95,11 @@ function draw() {
   textSize(32); // 設定文字大小
   textAlign(CENTER, TOP); // 設定對齊方式：水平置中、垂直靠上
   text('123456789陳OO文字', width / 2, height * 0.1); // 在畫布寬度一半、高度 10% 的位置顯示文字
+  
+  // 加上除錯文字：顯示目前偵測到的手指數量，幫助你確認手勢判斷情況
+  textSize(24);
+  fill(100);
+  text(`目前偵測到 ${fingers} 根手指`, width / 2, height * 0.15);
   pop();
 
   push();
