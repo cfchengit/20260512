@@ -1,6 +1,21 @@
 let video;
 let faceMesh;
+let handPose;
 let faces = [];
+let hands = [];
+let earringImgs = [];
+let currentEarringIndex = 0; // 預設顯示第一張
+
+function preload() {
+  // 預先載入所有耳環圖片 (對應 1~5 根手指)
+  earringImgs = [
+    loadImage('pic/acc/acc1_ring.png'),
+    loadImage('pic/acc/acc2_pearl.png'),
+    loadImage('pic/acc/acc3_tassel.png'),
+    loadImage('pic/acc/acc4_jade.png'),
+    loadImage('pic/acc/acc5_phoenix.png')
+  ];
+}
 
 function setup() {
   // 產生全螢幕畫布
@@ -10,17 +25,24 @@ function setup() {
   video = createCapture(VIDEO);
   video.hide(); // 隱藏原本的 HTML 影片元素
   
-  // 初始化 ml5.js FaceMesh 模型 (最新 v1.0+ API)
-  faceMesh = ml5.faceMesh(modelReady);
+  // 初始化 ml5.js FaceMesh 與 HandPose 模型 (最新 v1.0+ API)
+  faceMesh = ml5.faceMesh(faceModelReady);
+  handPose = ml5.handPose(handModelReady);
   
   // 設定影像的繪製模式為中心點
   imageMode(CENTER);
 }
 
-function modelReady() {
+function faceModelReady() {
   console.log('FaceMesh 模型已載入！');
   // 開始持續偵測臉部特徵
   faceMesh.detectStart(video, gotFaces);
+}
+
+function handModelReady() {
+  console.log('HandPose 模型已載入！');
+  // 開始持續偵測手部特徵
+  handPose.detectStart(video, gotHands);
 }
 
 function gotFaces(results) {
@@ -28,7 +50,41 @@ function gotFaces(results) {
   faces = results;
 }
 
+function gotHands(results) {
+  // 將辨識結果存入 hands 變數
+  hands = results;
+}
+
+function countFingers(hand) {
+  let count = 0;
+  let kp = hand.keypoints;
+  let wrist = kp[0]; // 手腕座標
+  
+  // 加入乘數 (1.2倍)，讓指尖必須「明顯」比關節距離手腕更遠，避免手指微彎時誤判
+  // 大拇指 (Thumb)
+  if (dist(kp[4].x, kp[4].y, wrist.x, wrist.y) > dist(kp[3].x, kp[3].y, wrist.x, wrist.y) * 1.1) count++;
+  // 食指 (Index)
+  if (dist(kp[8].x, kp[8].y, wrist.x, wrist.y) > dist(kp[6].x, kp[6].y, wrist.x, wrist.y) * 1.2) count++;
+  // 中指 (Middle)
+  if (dist(kp[12].x, kp[12].y, wrist.x, wrist.y) > dist(kp[10].x, kp[10].y, wrist.x, wrist.y) * 1.2) count++;
+  // 無名指 (Ring)
+  if (dist(kp[16].x, kp[16].y, wrist.x, wrist.y) > dist(kp[14].x, kp[14].y, wrist.x, wrist.y) * 1.2) count++;
+  // 小拇指 (Pinky)
+  if (dist(kp[20].x, kp[20].y, wrist.x, wrist.y) > dist(kp[18].x, kp[18].y, wrist.x, wrist.y) * 1.2) count++;
+  
+  return count;
+}
+
 function draw() {
+  // 更新手勢狀態
+  if (hands.length > 0) {
+    let fingers = countFingers(hands[0]);
+    // 如果伸出的手指介於 1~5 之間，更新耳環索引 (陣列從 0 開始，所以要減 1)
+    if (fingers >= 1 && fingers <= 5) {
+      currentEarringIndex = fingers - 1;
+    }
+  }
+
   // 設定背景顏色
   background('#e7c6ff');
   
@@ -78,14 +134,14 @@ function drawEarrings() {
     let rx = (rightEar.x / vw) * W - W / 2;
     let ry = (rightEar.y / vh) * H - H / 2;
 
-    fill(255, 255, 0); // 設定為黃色
-    noStroke();
-    
-    // 分別在左右耳垂座標「往下」畫出三個圓圈，營造耳環效果
-    for (let i = 1; i <= 3; i++) {
-      circle(lx, ly + i * 20, 15);
-      circle(rx, ry + i * 20, 15);
-    }
+    // 計算兩耳之間的距離，作為動態比例的參考長度
+    let faceW = Math.abs(rx - lx);
+    let ew = faceW * 0.25; // 稍微調小耳環寬度比例，使其更精緻
+    let eh = faceW * 0.4;  // 稍微調小耳環高度比例
+
+    // 取消外擴偏移量，直接讓耳環中心對齊耳垂點 (lx, rx)，看起來會比較服貼
+    image(earringImgs[currentEarringIndex], lx, ly + eh / 2, ew, eh);
+    image(earringImgs[currentEarringIndex], rx, ry + eh / 2, ew, eh);
   }
 }
 
